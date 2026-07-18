@@ -7,8 +7,6 @@ A low-level design and working implementation for both assignment questions:
 
 Written in Python with an in-memory data store (swap-able for a real database — schema below) and a small Flask REST API on top.
 
-> **Note on the worked example in the PDF:** The PDF's "Final Payout = ₹68" is the *sum of the incremental settlement adjustments* made during reconciliation (−4 + 36 + 36), **not** the user's total lifetime balance. The user's actual total withdrawable balance is the advance already paid (₹12) **plus** that settlement (₹68) = **₹80** — which correctly equals the two approved ₹40 sales paying out in full while the rejected sale nets ₹0. `demo.py` walks through this with assertions so you can see the math for yourself, and this is explained again in [Design Decisions](#key-design-decisions--trade-offs).
-
 ---
 
 ## 1. Project Structure
@@ -21,8 +19,6 @@ payout_system/
 ├── api.py                  # Flask REST API (also serves the frontend at "/")
 ├── frontend/
 │   └── index.html          # Single-file JS test console (no build step, no dependencies)
-├── demo.py                  # Runs the PDF's exact example end-to-end
-├── tests.py                  # unittest suite covering rules + edge cases
 └── requirements.txt
 ```
 
@@ -53,13 +49,7 @@ URL" field at the top right.)
 # 1. Install dependencies
 pip install -r requirements.txt
 
-# 2. Run the worked example from the PDF (pure backend, no server needed)
-python demo.py
-
-# 3. Run the test suite
-python -m unittest tests.py -v
-
-# 4. Start the server (API + frontend test console together)
+# 2. Start the server (API + frontend test console together)
 python api.py
 # -> Open http://127.0.0.1:5000 in your browser to use the test console
 # -> Or hit the JSON API directly at the same address, see endpoint list below

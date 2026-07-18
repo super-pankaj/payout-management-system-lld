@@ -1,17 +1,3 @@
-"""
-storage.py
-----------
-In-memory "repositories" that stand in for database tables.
-
-Why in-memory and not a real database?
-For an assignment like this, an in-memory store keeps the code runnable with
-zero setup (no DB server needed to review it) while still keeping the data
-access logic cleanly separated from business logic (services.py). Swapping
-this for a real database later only means rewriting this file -- the
-services and API layers would not need to change. The exact SQL schema this
-maps to is documented in README.md.
-"""
-
 from models import User, Sale, Transaction, WithdrawalRequest
 
 

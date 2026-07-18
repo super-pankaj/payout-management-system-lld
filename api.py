@@ -1,15 +1,3 @@
-"""
-api.py
-------
-A Flask REST API wrapping the services, and also serves the test frontend
-in frontend/index.html at the root URL.
-
-Run with:   python api.py
-Then open:  http://127.0.0.1:5000   <- interactive test console (frontend)
-
-See README.md for the full endpoint list with example curl commands.
-"""
-
 from flask import Flask, request, jsonify, send_from_directory
 
 from models import Sale, new_id
