@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Payout Console — Test Harness</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{
+    --bg:#0d1117;
+    --panel:#151b23;
+    --panel-border:#262e38;
+    --text:#e6edf3;
+    --text-dim:#8b949e;
+    --accent-pending:#d29922;
+    --accent-approved:#3fb950;
+    --accent-rejected:#f85149;
+    --accent-money:#58a6ff;
+    --mono: ui-monospace, "SFMono-Regular", "IBM Plex Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, "Segoe UI", "Inter", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    padding:28px 20px 80px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;}
+
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:16px;
+    border-bottom:1px solid var(--panel-border);
+    padding-bottom:18px;
+    margin-bottom:24px;
+  }
+  header h1{
+    font-size:20px;
+    margin:0 0 4px;
+    letter-spacing:0.02em;
+  }
+  header p{margin:0;color:var(--text-dim);font-size:13px;}
+  .ledger-tag{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--accent-money);
+    border:1px solid #1e3a5f;
+    background:#0e1a2b;
+    padding:3px 8px;
+    border-radius:3px;
+  }
+
+  .conn{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--text-dim);
+  }
+  .conn input{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    color:var(--text);
+    font-family:var(--mono);
+    font-size:12px;
+    padding:5px 8px;
+    border-radius:4px;
+    width:190px;
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent-rejected);flex-shrink:0;}
+  .dot.ok{background:var(--accent-approved);}
+
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px;
+  }
+  @media(max-width:820px){.grid{grid-template-columns:1fr;}}
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:8px;
+    padding:18px 18px 20px;
+  }
+  .panel.full{grid-column:1/-1;}
+  .panel h2{
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--text-dim);
+    margin:0 0 14px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .panel h2 .num{
+    font-family:var(--mono);
+    color:var(--accent-money);
+    border:1px solid #1e3a5f;
+    background:#0e1a2b;
+    border-radius:3px;
+    padding:1px 6px;
+    font-size:11px;
+  }
+
+  label{
+    display:block;
+    font-size:11px;
+    color:var(--text-dim);
+    margin-bottom:4px;
+    margin-top:10px;
+  }
+  label:first-of-type{margin-top:0;}
+  input, select{
+    width:100%;
+    background:#0d1117;
+    border:1px solid var(--panel-border);
+    color:var(--text);
+    padding:8px 10px;
+    border-radius:5px;
+    font-size:13px;
+    font-family:var(--sans);
+  }
+  input:focus, select:focus{outline:1px solid var(--accent-money);}
+
+  .row{display:flex;gap:10px;}
+  .row > div{flex:1;}
+
+  button{
+    margin-top:14px;
+    background:var(--accent-money);
+    color:#04101f;
+    border:none;
+    font-weight:600;
+    font-size:13px;
+    padding:9px 14px;
+    border-radius:5px;
+    cursor:pointer;
+  }
+  button:hover{filter:brightness(1.08);}
+  button.secondary{background:transparent;border:1px solid var(--panel-border);color:var(--text);}
+  button.danger{background:var(--accent-rejected);color:#2a0a08;}
+  button.small{
+    margin-top:0;
+    padding:4px 8px;
+    font-size:11px;
+  }
+
+  .balance{
+    font-family:var(--mono);
+    font-size:34px;
+    color:var(--accent-approved);
+    margin:4px 0 2px;
+  }
+  .balance-sub{font-size:11px;color:var(--text-dim);font-family:var(--mono);}
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:12px;
+    font-family:var(--mono);
+  }
+  th{
+    text-align:left;
+    color:var(--text-dim);
+    font-weight:500;
+    padding:6px 8px;
+    border-bottom:1px solid var(--panel-border);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+  }
+  td{
+    padding:7px 8px;
+    border-bottom:1px solid #1c232c;
+    color:var(--text);
+    white-space:nowrap;
+  }
+  tr:last-child td{border-bottom:none;}
+  .empty-row td{color:var(--text-dim);font-style:italic;text-align:center;padding:16px;}
+
+  .badge{
+    padding:2px 7px;
+    border-radius:3px;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    font-weight:600;
+  }
+  .badge.pending{background:#332405;color:var(--accent-pending);}
+  .badge.approved{background:#0d2e14;color:var(--accent-approved);}
+  .badge.rejected{background:#3a0f0d;color:var(--accent-rejected);}
+  .badge.processing{background:#0e1a2b;color:var(--accent-money);}
+  .badge.success{background:#0d2e14;color:var(--accent-approved);}
+  .badge.failed, .badge.cancelled{background:#3a0f0d;color:var(--accent-rejected);}
+
+  .amt-pos{color:var(--accent-approved);}
+  .amt-neg{color:var(--accent-rejected);}
+
+  .toast{
+    position:fixed;
+    bottom:20px;
+    left:50%;
+    transform:translateX(-50%);
+    background:#161b22;
+    border:1px solid var(--panel-border);
+    color:var(--text);
+    padding:10px 16px;
+    border-radius:6px;
+    font-size:13px;
+    font-family:var(--mono);
+    box-shadow:0 6px 20px rgba(0,0,0,0.4);
+    display:none;
+    max-width:90vw;
+  }
+  .toast.error{border-color:#5f1e1e;color:var(--accent-rejected);}
+  .toast.show{display:block;}
+
+  .hint{font-size:11px;color:var(--text-dim);margin-top:10px;line-height:1.5;}
+  .hint code{color:var(--accent-money);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Payout Console <span class="ledger-tag">TEST HARNESS</span></h1>
+      <p>Manual test UI for the User Payout Management System &amp; Failed Payout Recovery API</p>
+    </div>
+    <div class="conn">
+      <span class="dot" id="connDot"></span>
+      <span id="connLabel">checking backend…</span>
+      <input id="apiBase" value="" placeholder="http://127.0.0.1:5000" />
+    </div>
+  </header>
+  <p class="hint" style="margin-top:-14px;margin-bottom:22px;">
+    Leave the backend URL blank if this page was opened via <code>python api.py</code> (served from the same origin).
+    Fill it in only if you're opening this HTML file separately.
+  </p>
+
+  <div class="grid">
+
+    <!-- USER + BALANCE -->
+    <div class="panel">
+      <h2><span class="num">1</span> Active User</h2>
+      <label>User ID</label>
+      <input id="userId" value="john_doe" />
+      <button onclick="refreshAll()">Load / Refresh</button>
+
+      <div style="margin-top:18px;">
+        <div class="balance" id="balanceVal">₹0.00</div>
+        <div class="balance-sub" id="balanceSub">withdrawable balance</div>
+      </div>
+    </div>
+
+    <!-- CREATE SALE -->
+    <div class="panel">
+      <h2><span class="num">2</span> Create Sale</h2>
+      <label>Brand</label>
+      <input id="saleBrand" value="brand_1" />
+      <label>Earning (₹)</label>
+      <input id="saleEarning" type="number" value="40" />
+      <button onclick="createSale()">Add Pending Sale</button>
+      <div class="hint">Creates a <code>pending</code> sale for the active user above.</div>
+    </div>
+
+    <!-- ADVANCE PAYOUT JOB -->
+    <div class="panel">
+      <h2><span class="num">3</span> Advance Payout Job</h2>
+      <p class="hint" style="margin-top:0;">
+        Pays 10% of earnings for every pending sale that hasn't been advanced yet.
+        Safe to click repeatedly — already-advanced sales are skipped.
+      </p>
+      <button onclick="runAdvanceJob()">Run Advance Payout Job</button>
+    </div>
+
+    <!-- WITHDRAWAL -->
+    <div class="panel">
+      <h2><span class="num">4</span> Request Withdrawal</h2>
+      <label>Amount (₹)</label>
+      <input id="withdrawAmount" type="number" value="20" />
+      <button onclick="requestWithdrawal()">Withdraw</button>
+      <div class="hint">Only one successful withdrawal is allowed every 24 hours per user.</div>
+    </div>
+
+    <!-- SALES TABLE -->
+    <div class="panel full">
+      <h2><span class="num">5</span> Sales</h2>
+      <table>
+        <thead>
+          <tr><th>Sale ID</th><th>Brand</th><th>Earning</th><th>Advance Paid</th><th>Status</th><th>Reconcile</th></tr>
+        </thead>
+        <tbody id="salesBody">
+          <tr class="empty-row"><td colspan="6">No sales yet — create one above.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- WITHDRAWALS / Q2 RECOVERY -->
+    <div class="panel full">
+      <h2><span class="num">6</span> Withdrawal Requests <span style="text-transform:none;color:var(--text-dim);font-size:11px;">— simulate gateway outcome (Question 2: Failed Payout Recovery)</span></h2>
+      <table>
+        <thead>
+          <tr><th>Request ID</th><th>Amount</th><th>Status</th><th>Simulate Outcome</th></tr>
+        </thead>
+        <tbody id="withdrawalsBody">
+          <tr class="empty-row"><td colspan="4">No withdrawal requests yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- LEDGER -->
+    <div class="panel full">
+      <h2><span class="num">7</span> Transaction Ledger</h2>
+      <table>
+        <thead>
+          <tr><th>Transaction ID</th><th>Type</th><th>Amount</th><th>Status</th><th>Created</th></tr>
+        </thead>
+        <tbody id="ledgerBody">
+          <tr class="empty-row"><td colspan="5">No transactions yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function apiBase(){ return document.getElementById('apiBase').value.replace(/\/$/, ''); }
+function activeUser(){ return document.getElementById('userId').value.trim(); }
+
+function showToast(msg, isError){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.className = 'toast', 3200);
+}
+
+async function api(path, options){
+  const res = await fetch(apiBase() + path, Object.assign({
+    headers: {'Content-Type':'application/json'}
+  }, options));
+  let data = null;
+  try { data = await res.json(); } catch(e) {}
+  if(!res.ok){
+    throw new Error((data && data.error) ? data.error : ('Request failed: ' + res.status));
+  }
+  return data;
+}
+
+function fmtMoney(n){
+  const v = Number(n);
+  return (v < 0 ? '-₹' : '₹') + Math.abs(v).toFixed(2);
+}
+function fmtTime(iso){
+  if(!iso) return '—';
+  try { return new Date(iso).toLocaleTimeString(); } catch(e){ return iso; }
+}
+
+async function checkConnection(){
+  const dot = document.getElementById('connDot');
+  const label = document.getElementById('connLabel');
+  try{
+    await api('/users/' + encodeURIComponent(activeUser() || 'ping') + '/balance');
+    dot.classList.add('ok');
+    label.textContent = 'connected';
+  }catch(e){
+    dot.classList.remove('ok');
+    label.textContent = 'backend unreachable';
+  }
+}
+
+async function createSale(){
+  try{
+    await api('/sales', {method:'POST', body: JSON.stringify({
+      userId: activeUser(),
+      brand: document.getElementById('saleBrand').value,
+      earning: Number(document.getElementById('saleEarning').value)
+    })});
+    showToast('Sale created');
+    refreshAll();
+  }catch(e){ showToast(e.message, true); }
+}
+
+async function runAdvanceJob(){
+  try{
+    const txns = await api('/payouts/advance/run', {method:'POST', body: JSON.stringify({userId: activeUser()})});
+    showToast(txns.length ? `Advance job paid ₹${txns.reduce((s,t)=>s+t.amount,0).toFixed(2)}` : 'Nothing eligible for advance');
+    refreshAll();
+  }catch(e){ showToast(e.message, true); }
+}
+
+async function reconcileSale(saleId, status){
+  try{
+    const txn = await api(`/sales/${saleId}/reconcile`, {method:'POST', body: JSON.stringify({status})});
+    showToast(`Reconciled as ${status}: adjustment ${fmtMoney(txn.amount)}`);
+    refreshAll();
+  }catch(e){ showToast(e.message, true); }
+}
+
+async function requestWithdrawal(){
+  try{
+    await api('/withdrawals', {method:'POST', body: JSON.stringify({
+      userId: activeUser(),
+      amount: Number(document.getElementById('withdrawAmount').value)
+    })});
+    showToast('Withdrawal requested');
+    refreshAll();
+  }catch(e){ showToast(e.message, true); }
+}
+
+async function setWithdrawalOutcome(requestId, outcome){
+  try{
+    await api(`/withdrawals/${requestId}/outcome`, {method:'POST', body: JSON.stringify({outcome})});
+    showToast(`Marked withdrawal as ${outcome}`);
+    refreshAll();
+  }catch(e){ showToast(e.message, true); }
+}
+
+function renderSales(sales){
+  const body = document.getElementById('salesBody');
+  if(!sales.length){
+    body.innerHTML = '<tr class="empty-row"><td colspan="6">No sales yet — create one above.</td></tr>';
+    return;
+  }
+  body.innerHTML = sales.map(s => `
+    <tr>
+      <td>${s.sale_id}</td>
+      <td>${s.brand}</td>
+      <td>${fmtMoney(s.earning)}</td>
+      <td>${fmtMoney(s.advance_paid)}</td>
+      <td><span class="badge ${s.status}">${s.status}</span></td>
+      <td>
+        ${s.reconciled ? '<span style="color:var(--text-dim)">done</span>' : `
+          <button class="small" onclick="reconcileSale('${s.sale_id}','approved')">Approve</button>
+          <button class="small danger" style="margin-left:4px" onclick="reconcileSale('${s.sale_id}','rejected')">Reject</button>
+        `}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderWithdrawals(withdrawals){
+  const body = document.getElementById('withdrawalsBody');
+  if(!withdrawals.length){
+    body.innerHTML = '<tr class="empty-row"><td colspan="4">No withdrawal requests yet.</td></tr>';
+    return;
+  }
+  const sorted = [...withdrawals].sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+  body.innerHTML = sorted.map(w => {
+    const isFinal = w.status !== 'processing';
+    return `
+    <tr>
+      <td>${w.request_id}</td>
+      <td>${fmtMoney(w.amount)}</td>
+      <td><span class="badge ${w.status}">${w.status}</span></td>
+      <td>
+        ${isFinal ? '<span style="color:var(--text-dim)">finalized</span>' : `
+          <button class="small" onclick="setWithdrawalOutcome('${w.request_id}','success')">Success</button>
+          <button class="small secondary" style="margin-left:4px" onclick="setWithdrawalOutcome('${w.request_id}','failed')">Failed</button>
+          <button class="small danger" style="margin-left:4px" onclick="setWithdrawalOutcome('${w.request_id}','cancelled')">Cancelled</button>
+        `}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderLedger(txns){
+  const body = document.getElementById('ledgerBody');
+  if(!txns.length){
+    body.innerHTML = '<tr class="empty-row"><td colspan="5">No transactions yet.</td></tr>';
+    return;
+  }
+  const sorted = [...txns].sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+  body.innerHTML = sorted.map(t => `
+    <tr>
+      <td>${t.transaction_id}</td>
+      <td>${t.type}</td>
+      <td class="${t.amount < 0 ? 'amt-neg' : 'amt-pos'}">${fmtMoney(t.amount)}</td>
+      <td><span class="badge ${t.status}">${t.status}</span></td>
+      <td>${fmtTime(t.created_at)}</td>
+    </tr>
+  `).join('');
+}
+
+async function refreshAll(){
+  const user = activeUser();
+  if(!user){ showToast('Enter a user ID first', true); return; }
+  try{
+    const [balance, sales, txns, withdrawals] = await Promise.all([
+      api(`/users/${encodeURIComponent(user)}/balance`),
+      api(`/users/${encodeURIComponent(user)}/sales`),
+      api(`/users/${encodeURIComponent(user)}/transactions`),
+      api(`/users/${encodeURIComponent(user)}/withdrawals`)
+    ]);
+
+    document.getElementById('balanceVal').textContent = fmtMoney(balance.withdrawableBalance);
+    document.getElementById('balanceSub').textContent = balance.lastWithdrawalAt
+      ? `withdrawable balance · last withdrawal ${fmtTime(balance.lastWithdrawalAt)}`
+      : 'withdrawable balance';
+
+    renderSales(sales);
+    renderWithdrawals(withdrawals);
+    renderLedger(txns);
+
+    document.getElementById('connDot').classList.add('ok');
+    document.getElementById('connLabel').textContent = 'connected';
+  }catch(e){
+    showToast(e.message, true);
+    document.getElementById('connDot').classList.remove('ok');
+    document.getElementById('connLabel').textContent = 'backend unreachable';
+  }
+}
+
+window.addEventListener('load', () => {
+  checkConnection();
+  refreshAll();
+});
+</script>
+</body>
+</html>
